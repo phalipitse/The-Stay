@@ -1,6 +1,6 @@
-# The Stay: booking page
+# ZaniQ Day & Night Stay: booking page
 
-The public booking page for The Stay, 501 Rachel de Beer. Guests pick a room, choose a short stay (per night) or a monthly student rental, enter their details and continue to the payment step.
+The public booking page for ZaniQ Day & Night Stay, 501 Rachel de Beer Street, Pretoria North. Guests pick a room, choose a short stay (per night) or a monthly student rental, enter their details and continue to the payment step.
 
 It's a static site (HTML, CSS and plain JavaScript) with no build step. It can be hosted anywhere: Vercel, Netlify, GitHub Pages or any web host.
 

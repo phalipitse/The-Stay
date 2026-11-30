@@ -1,4 +1,4 @@
-// The Stay booking page. Rooms, prices and availability all come from the stay-payments service,
+// ZaniQ Day & Night Stay booking page. Rooms, prices and availability all come from the stay-payments service,
 // so changing rates there updates this page with no edit here.
 (() => {
   const API = String(window.STAY_CONFIG?.paymentsUrl || '').replace(/\/$/, '');
