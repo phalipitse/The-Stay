@@ -34,3 +34,9 @@ ALLOWED_ORIGINS=http://localhost:5500 PAYMENT_PROVIDER=mock BANK_ACCOUNT_NO=6200
 python3 -m http.server 5500
 # open http://localhost:5500
 ```
+
+## When you move to your own domain
+
+The page's address is written in a few places so link previews and search engines point at the right site. When a custom domain is connected in Vercel, replace `https://the-stay-zaniq.vercel.app` with it in `index.html` (canonical, `og:url`, `og:image`, the business details block), `robots.txt` and `sitemap.xml`.
+
+Until `config.js` points at a deployed payments service, the live page skips online booking and shows Call and WhatsApp buttons instead of a broken form.

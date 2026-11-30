@@ -1,19 +1,59 @@
 <!doctype html>
-<html lang="en">
+<html lang="en-ZA">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>The Stay · Book a room</title>
-  <meta name="description" content="Book a room at The Stay, 501 Rachel de Beer. Short stays per night and monthly student rentals.">
-  <link rel="stylesheet" href="styles.css">
-  <script src="config.js"></script>
-  <script src="app.js" defer></script>
+  <title>Book a room · The Stay, Pretoria North</title>
+  <meta name="description" content="Book a room at The Stay, 501 Rachel de Beer Street, Pretoria North. Short stays per night and monthly student rentals, paid securely online.">
+  <link rel="canonical" href="https://the-stay-zaniq.vercel.app/">
+  <meta name="theme-color" content="#0b5d4b" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#151514" media="(prefers-color-scheme: dark)">
+  <meta name="color-scheme" content="light dark">
+
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="The Stay">
+  <meta property="og:locale" content="en_ZA">
+  <meta property="og:title" content="Book a room at The Stay, Pretoria North">
+  <meta property="og:description" content="Short stays per night and monthly student rentals at 501 Rachel de Beer Street. Pick a room, choose your dates and pay securely online.">
+  <meta property="og:url" content="https://the-stay-zaniq.vercel.app/">
+  <meta property="og:image" content="https://the-stay-zaniq.vercel.app/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The Stay, 501 Rachel de Beer Street, Pretoria North. Short stays and monthly student rooms.">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "LodgingBusiness",
+    "name": "The Stay",
+    "url": "https://the-stay-zaniq.vercel.app/",
+    "telephone": "+27624772290",
+    "image": "https://the-stay-zaniq.vercel.app/og-image.png",
+    "address": {
+      "@type": "PostalAddress",
+      "streetAddress": "501 Rachel de Beer Street",
+      "addressLocality": "Pretoria North",
+      "postalCode": "0182",
+      "addressCountry": "ZA"
+    }
+  }
+  </script>
+
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/config.js"></script>
+  <script src="/app.js" defer></script>
 </head>
 <body>
+  <a class="skip" href="#booking">Skip to booking form</a>
   <header class="site">
     <div class="wrap">
-      <a class="brand" href="./">The Stay</a>
-      <span class="addr">501 Rachel de Beer</span>
+      <a class="brand" href="/">The Stay</a>
+      <span class="addr">501 Rachel de Beer St, Pretoria North</span>
     </div>
   </header>
 
@@ -23,55 +63,70 @@
       <p>Stay a few nights, or rent monthly as a student. Pick your room and dates, then pay securely to confirm.</p>
     </section>
 
-    <form id="booking" class="card" method="post" novalidate>
-      <fieldset class="mode" aria-label="Type of stay">
+    <form id="booking" class="card" method="post" novalidate aria-busy="true">
+      <fieldset class="mode">
+        <legend class="visually-hidden">Type of stay</legend>
         <label><input type="radio" name="mode" value="monthly" checked> <span>Monthly (students)</span></label>
         <label><input type="radio" name="mode" value="nightly"> <span>Short stay (per night)</span></label>
       </fieldset>
 
       <h2>1. Choose a room</h2>
       <div id="rooms" class="rooms" role="radiogroup" aria-label="Room">
-        <p class="muted" id="rooms-status">Loading rooms…</p>
+        <div class="room skeleton" aria-hidden="true"></div>
+        <div class="room skeleton" aria-hidden="true"></div>
+        <p class="visually-hidden" id="rooms-status">Loading rooms…</p>
       </div>
 
-      <h2>2. Dates</h2>
-      <div class="grid">
-        <label>Move-in / check-in
-          <input type="date" name="check_in" id="check_in" required>
-        </label>
-        <label data-for="nightly" hidden>Check-out
-          <input type="date" name="check_out" id="check_out">
-        </label>
-        <label data-for="monthly">How many months
-          <select name="months" id="months"></select>
-        </label>
-        <label>Guests
-          <select name="guests" id="guests"><option>1</option></select>
-        </label>
+      <div id="unavailable" class="notice" role="status" hidden>
+        <p><strong>Online booking isn't available right now.</strong> Call or WhatsApp us and we'll book your room for you.</p>
+        <div class="contact-actions">
+          <a class="btn" href="tel:+27624772290">Call 062 477 2290</a>
+          <a class="btn btn-ghost" href="https://wa.me/27624772290?text=Hi%2C%20I%27d%20like%20to%20book%20a%20room%20at%20The%20Stay." target="_blank" rel="noopener">WhatsApp us</a>
+        </div>
       </div>
 
-      <h2>3. Your details</h2>
-      <div class="grid">
-        <label>Full name
-          <input name="name" id="name" autocomplete="name" required>
-        </label>
-        <label>Email
-          <input type="email" name="email" id="email" autocomplete="email" required>
-        </label>
-        <label>Mobile number
-          <input type="tel" name="phone" id="phone" autocomplete="tel" placeholder="+27 82 000 0000">
-        </label>
-      </div>
+      <div id="booking-fields">
+        <h2>2. Dates</h2>
+        <div class="grid">
+          <label><span id="check-in-label">Move-in date</span>
+            <input type="date" name="check_in" id="check_in" required>
+          </label>
+          <label data-for="nightly" hidden>Check-out date
+            <input type="date" name="check_out" id="check_out">
+          </label>
+          <label data-for="monthly">How many months
+            <select name="months" id="months"><option value="1">1 month</option></select>
+          </label>
+          <label>Guests
+            <select name="guests" id="guests"><option>1</option></select>
+          </label>
+        </div>
 
-      <div class="quote" id="quote" aria-live="polite" hidden>
-        <div class="row"><span id="quote-label"></span><strong id="quote-total"></strong></div>
-        <p class="muted" id="quote-detail"></p>
-      </div>
-      <div class="error" id="error" role="alert" hidden></div>
+        <h2>3. Your details</h2>
+        <div class="grid">
+          <label>Full name
+            <input name="name" id="name" autocomplete="name" maxlength="120" required>
+          </label>
+          <label>Email
+            <input type="email" name="email" id="email" autocomplete="email" inputmode="email" maxlength="160" required>
+          </label>
+          <label>Mobile number <span class="optional">(optional)</span>
+            <input type="tel" name="phone" id="phone" autocomplete="tel" inputmode="tel" maxlength="20" placeholder="082 000 0000">
+          </label>
+        </div>
 
-      <button type="submit" id="submit">Continue to payment</button>
-      <p class="muted small">We hold your room while you pay: <span id="hold-text">a short while for card, longer for EFT</span>. Nothing is charged until you choose how to pay on the next page.</p>
+        <div class="quote" id="quote" aria-live="polite" hidden>
+          <div class="row"><span id="quote-label"></span><strong id="quote-total"></strong></div>
+          <p class="muted" id="quote-detail"></p>
+        </div>
+        <div class="error" id="error" role="alert" hidden></div>
+
+        <button type="submit" id="submit" class="btn btn-block">Continue to payment</button>
+        <p class="muted small">We hold your room while you pay: <span id="hold-text">a short while for card, longer for EFT</span>. Nothing is charged until you choose how to pay on the next page.</p>
+      </div>
     </form>
+
+    <noscript><p class="card">Online booking needs JavaScript. You can also call or WhatsApp us on <a href="tel:+27624772290">062 477 2290</a> to book.</p></noscript>
 
     <section class="card policy">
       <h2>Good to know</h2>
@@ -81,12 +136,14 @@
         <li id="cancel-policy">After paying, you can request a cancellation from your booking page up to 48 hours before check-in. If we approve it, a cancellation fee is kept from what you've paid and the rest is refunded once your payment has cleared at our bank.</li>
       </ul>
     </section>
-
-    <noscript><p class="card">Please enable JavaScript to book online.</p></noscript>
   </main>
 
   <footer class="site">
-    <div class="wrap muted small">The Stay · 501 Rachel de Beer</div>
+    <div class="wrap small">
+      <p><strong>The Stay</strong> · 501 Rachel de Beer Street, Pretoria North, 0182</p>
+      <p><a href="tel:+27624772290">062 477 2290</a> · <a href="https://wa.me/27624772290" target="_blank" rel="noopener">WhatsApp</a></p>
+      <p class="muted">Operated by Pits Marketing and Distribution CC (Reg. 1999/006944/23). © <span id="year">2026</span></p>
+    </div>
   </footer>
 </body>
 </html>

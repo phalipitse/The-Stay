@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://the-stay-zaniq.vercel.app/sitemap.xml
