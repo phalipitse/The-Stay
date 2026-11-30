@@ -1,7 +1,15 @@
-// The Stay booking page. Rooms, prices and availability all come from the stay-payments service,
+// ZaniQ Day & Night Stay booking page. Rooms, prices and availability all come from the stay-payments service,
 // so changing rates there updates this page with no edit here.
 (() => {
   const API = String(window.STAY_CONFIG?.paymentsUrl || '').replace(/\/$/, '');
+  // A localhost payments address only works on a developer's own machine. On the live site it means
+  // the payments service hasn't been connected yet, so skip the doomed request and offer phone/WhatsApp.
+  const isLocal = (host) => /^(localhost|127\.0\.0\.1|\[::1\])$/.test(host);
+  const apiReachable = (() => {
+    if (!API) return false;
+    try { return !isLocal(new URL(API).hostname) || isLocal(location.hostname); } catch { return false; }
+  })();
+  const NETWORK_MSG = "We couldn't reach our booking system. Check your connection and try again, or call or WhatsApp us on 062 477 2290.";
   const $ = (id) => document.getElementById(id);
   const form = $('booking');
   let rooms = [];
@@ -20,10 +28,28 @@
   function showError(msg) { $('error').textContent = msg; $('error').hidden = !msg; }
 
   async function api(path, body) {
-    const res = await fetch(API + path, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : undefined);
+    let res;
+    try {
+      res = await fetch(API + path, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : undefined);
+    } catch {
+      throw new Error(NETWORK_MSG);
+    }
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || 'Something went wrong. Please try again.');
+    if (!res.ok) {
+      throw new Error(data.error || (res.status >= 500
+        ? 'Our booking system is having trouble right now. Please try again in a few minutes, or call or WhatsApp us on 062 477 2290.'
+        : 'Something about this booking didn\'t go through. Please check your details and try again.'));
+    }
     return data;
+  }
+
+  function showUnavailable() {
+    $('rooms').innerHTML = '';
+    $('rooms').hidden = true;
+    $('booking-fields').hidden = true;
+    $('unavailable').hidden = false;
+    form.querySelector('.mode').hidden = true;
+    form.setAttribute('aria-busy', 'false');
   }
 
   function renderRooms() {
@@ -31,7 +57,11 @@
     const list = rooms.filter((r) => (m === 'monthly' ? r.monthlyRateCents : true));
     const keep = form.room?.value;
     $('rooms').innerHTML = '';
-    if (!list.length) { $('rooms').innerHTML = '<p class="muted">No rooms available for this type of stay.</p>'; return; }
+    if (!list.length) {
+      $('rooms').innerHTML = `<p class="empty">No rooms are open for ${m === 'monthly' ? 'monthly rental' : 'short stays'} right now. Try the other option above, or call us on <a href="tel:+27624772290">062 477 2290</a>.</p>`;
+      $('submit').disabled = true;
+      return;
+    }
     for (const r of list) {
       const label = document.createElement('label');
       label.className = 'room';
@@ -64,6 +94,7 @@
     const m = mode();
     document.querySelectorAll('[data-for]').forEach((el) => { el.hidden = el.dataset.for !== m; });
     $('check_out').required = m === 'nightly';
+    $('check-in-label').textContent = m === 'monthly' ? 'Move-in date' : 'Check-in date';
     renderRooms();
     renderGuests();
     requestQuote();
@@ -83,11 +114,20 @@
     const q = bookingInput();
     const seq = ++quoteSeq;
     showError('');
-    if (!q.roomId || !q.checkIn || (mode() === 'nightly' && !q.checkOut)) { $('quote').hidden = true; return; }
+    if (!q.roomId || !q.checkIn || (mode() === 'nightly' && !q.checkOut)) {
+      $('quote').hidden = true;
+      $('submit').disabled = !q.roomId;
+      return;
+    }
+    $('quote').hidden = false;
+    $('quote').classList.add('loading');
+    $('quote-label').textContent = 'Checking price and availability…';
+    $('quote-total').textContent = '';
+    $('quote-detail').textContent = '';
     try {
       const r = await api('/api/quote', q);
       if (seq !== quoteSeq) return;
-      $('quote').hidden = false;
+      $('quote').classList.remove('loading');
       $('quote-label').textContent = r.pricing === 'monthly' ? `${r.months} month${r.months > 1 ? 's' : ''}` : `${r.nights} night${r.nights > 1 ? 's' : ''}`;
       $('quote-total').textContent = money(r.amountCents);
       const out = new Date(`${r.checkOut}T12:00:00Z`).toLocaleDateString('en-ZA', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
@@ -95,7 +135,9 @@
       $('submit').disabled = !r.available;
     } catch (e) {
       if (seq !== quoteSeq) return;
+      $('quote').classList.remove('loading');
       $('quote').hidden = true;
+      $('submit').disabled = false;
       showError(e.message);
     }
   }
@@ -116,6 +158,7 @@
     if (!form.reportValidity()) return;
     const btn = $('submit');
     btn.disabled = true;
+    btn.classList.add('busy');
     btn.textContent = 'Holding your room…';
     try {
       const r = await api('/api/bookings', {
@@ -128,6 +171,7 @@
     } catch (err) {
       showError(err.message);
       btn.disabled = false;
+      btn.classList.remove('busy');
       btn.textContent = 'Continue to payment';
     }
   });
@@ -136,15 +180,17 @@
     const today = todayIso();
     form.check_in.min = today;
     form.check_out.min = addDays(today, 1);
+    $('year').textContent = today.slice(0, 4);
+    if (!apiReachable) return showUnavailable();
     try {
       const data = await api('/api/rooms');
       rooms = data.rooms || [];
       policy = { ...policy, ...(data.policy || {}) };
     } catch {
-      $('rooms').innerHTML = '<p class="error">We couldn\'t load rooms right now. Please refresh, or contact us to book.</p>';
-      $('submit').disabled = true;
-      return;
+      return showUnavailable();
     }
+    form.setAttribute('aria-busy', 'false');
+    if (!rooms.length) return showUnavailable();
     form.months.innerHTML = Array.from({ length: policy.maxMonths }, (_, i) => `<option value="${i + 1}">${i + 1} month${i ? 's' : ''}</option>`).join('');
     if (policy.cancellationFeePercent !== undefined) {
       const cutoff = policy.cancelRequestCutoffHours ?? 48;
